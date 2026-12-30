@@ -2,7 +2,7 @@
 
 Measured results, bare-metal Blackhole firmware hints, and multi-agent R&D playbooks for pairing an **NVIDIA Blackwell GPU** with **Tenstorrent Blackhole P150a** cards on a single workstation.
 
-**Test rig:** RTX 5090 (32 GiB) + Ryzen 9 9950X + **96 GB DDR5 (~91 GiB usable host RAM)** + 2× Tenstorrent Blackhole P150a (128 GiB GDDR6 total, USB4) + 2× Gen4×4 NVMe.  
+**Test rig:** RTX 5090 (32 GiB) + Ryzen 9 9950X + **96 GB DDR5 (~91 GiB usable host RAM)** + 2× Tenstorrent Blackhole P150a (32 GiB GDDR6 each / 64 GiB total, USB4) + 2× Gen4×4 NVMe.  
 **Stack:** Bare-metal Linux KMD + volatile L1 RISC-V firmware (zero `tt-metal`, zero Docker) integrated into Basalt (SM120).  
 **P150a weight format (16×16 GSQ-BFP4):** Regardless of the host pack (`IQ1_M`, `STQ 2.25`, `MXFP4`), all experts pinned on P150a run in **native Blackhole 16×16 BFP4** (`4.5 bpw` with shared exponents), GSQ-calibrated from official FP4/MXFP4 weights. Why BFP4: Blackhole's Tensix matrix engine executes BFP4 natively with zero software dequant overhead, `16×16` GSQ cuts rounding error nearly in half vs standard `32×32` `BFP4_B` (`~7.6–8.3%` relL2, `0.997+` cosine) without `BFP2`'s accuracy drop, and it fits `75` hot DeepSeek experts/layer (`55.6 GiB`) or **all 28 Mistral 5 Nano MoE layers** (`47.25 GiB`) cleanly inside dual P150a GDDR6.
 
