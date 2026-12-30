@@ -1,0 +1,12 @@
+nvidia-tt-hints
+Copyright 2026 cacti9
+
+This product includes documentation, benchmark summaries, and verification
+oracles developed by cacti9 (https://github.com/cacti9/nvidia-tt-hints),
+licensed under the Apache License, Version 2.0.
+
+Upstream work referenced and credited (no upstream source copied here;
+external software and model weights retain their own licenses):
+- yunsooJ (DeepSeek-V4.1-Flash-1214-GSQ-RCO-QB2 / bh-gsq-tp4) & Tenstorrent USA, Inc. (tt-lab, Apache-2.0)
+- Jesús Gulfo (jesdga95/basalt, MIT)
+- SunandBean (SunandBean/heterogeneous-inference, MIT)
