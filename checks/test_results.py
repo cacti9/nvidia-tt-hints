@@ -83,17 +83,25 @@ class ResultsAndLinks(unittest.TestCase):
         self.assertEqual([(int(r[0]), int(r[1])) for r in rows],
                          [(s, b) for s in (0, 4) for b in (1, 2, 4, 8)])
         self.assertEqual(sum(int(r[1]) * 32 for r in rows), 960)
-        for spec, _width, decode, wall, pss, load, drafts, parity, _cos in rows:
+        total_matched = 0
+        for spec, width, decode, wall, pss, load, drafts, parity, cos in rows:
             for col in (decode, wall, pss, load):
                 stock, dual = map(float, col.split('→'))
                 self.assertTrue(math.isfinite(stock) and math.isfinite(dual) and min(stock, dual) > 0)
-                self.assertEqual(dual > stock, col == load)
+                if col == load:
+                    self.assertGreater(dual, stock)
+                else:
+                    self.assertLess(dual, stock)
             for part in drafts.split('→'):
                 accepted, offered = map(int, part.split('/'))
                 self.assertTrue(0 <= accepted <= offered)
                 self.assertEqual(offered > 0, int(spec) == 4)
             got, total = map(int, parity.split('/'))
             self.assertEqual(got, total)
+            self.assertEqual(total, int(width) * 32)
+            total_matched += got
+            self.assertGreater(float(cos), 0.997)
+        self.assertEqual(total_matched, 960)
 
     def test_all_markdown_links_and_card_size(self):
         for md in sorted(ROOT.rglob('*.md')):

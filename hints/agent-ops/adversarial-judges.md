@@ -12,7 +12,7 @@
 - **Capture BOTH `stdout` and `stderr` + actual child exit status.** Checking only `stderr` (or trusting a wrapper script's exit code) creates false blocks or hides silent engine crashes.
 
 ## Proof
-- A tiled-prefill verifier using `calls == tiles` falsely rejected valid runs with empty tiles (`621/640` active); switching to multiset route-plan verification + 20 injected mutations caught every dropped/duplicated/reweighted/dirty-buffer fault (`checks/test_witnesses.py:Routes`).
-- A Nano supervisor initially checking `stderr` alone falsely aborted a healthy start because the KAT canary printed to `stdout`; checking combined streams + exact child status fixed it cleanly (`checks/test_results.py:test_combined`).
+- Tiled prefill (`calls == tiles`) falsely rejected valid empty tiles (`621/640` nonempty; `12` negative log mutations verified masks/seams). Separately, Nano's CPU oracle rejected `20` fault mutations across `896` merges (`checks/test_witnesses.py:RouteWitnesses` shows 9 bad cases).
+- Nano's supervisor originally checked `stderr` alone and falsely aborted because KAT printed to `stdout`; checking combined streams + child exit fixed it (`checks/test_results.py:test_combined_streams`).
 
 **Reopen if:** Static verification or hardware DMA monitors enforce exact slot completeness at the ABI level.

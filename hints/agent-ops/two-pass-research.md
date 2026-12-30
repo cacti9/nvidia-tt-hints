@@ -12,8 +12,8 @@
 - **Keep execution milestones lean (`<= 5` tasks per milestone).** Splitting big phases into small single-responsibility worker slices prevents Lead context bloat and compaction loss.
 
 ## Proof
-- Two-pass research caught two major surprises before writing a single line of C++:
-  1. `512` routed experts overflowed the `16 KiB` prefill command header (`64 + 512 × 32 = 16,448 B`), immediately revealing the `500 + 12` split rule (`checks/test_witnesses.py:test_prefill_envelope`).
-  2. Auditing `Qwen3.8-Flash-Next` offline showed `5090 + RAM` already hit `~238 tok/s` solo and `TB4.1 = 9.0`, saving weeks on a low-ROI port and redirecting us straight to `Mistral 5 Nano` (`TB4.1 = 40.8`).
+- Two-pass research caught two surprises before writing C++:
+  1. `512` prefill entries overflowed the `16 KiB` buffer (`64 + 512 × 32 = 16,448 B`), revealing the `500 + 12` lower-level split (`checks/test_witnesses.py:test_prefill_envelope`).
+  2. Auditing `Qwen3.8-Flash-Next` showed published similar-rig `NVFP4` hit `238.3 tok/s` solo and OpenEvals (`Pi 1.10.0`, 262K) scored it `9.0` on TB4.1 vs `40.8` for `Mistral 5 Nano`, redirecting us to Nano first.
 
 **Reopen if:** Target architecture is already identical in activation, dimensions, and engine hook to a verified baseline.

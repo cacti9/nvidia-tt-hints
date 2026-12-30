@@ -17,9 +17,10 @@ def tile_audit(peer_masks, calls):
 
 
 def accepted(values, reference, parked):
-    if not parked or not values or len(values) != len(reference):
+    if not parked or len(values) != 5120 or len(reference) != 5120:
         return False
-    if not all(math.isfinite(x) and (not r or abs(x - r) <= 0.04 * abs(r))
+    if not all(math.isfinite(x) and math.isfinite(r) and abs(r) > 0.01
+               and abs(x - r) <= 0.04 * abs(r)
                for x, r in zip(values, reference)):
         return False
     return math.dist(values, reference) < 0.02 * math.hypot(*reference)
@@ -33,10 +34,10 @@ class HardwareInvariants(unittest.TestCase):
         base = 320 << 20
         delta = 1499 * stride
         self.assertGreater(delta, 2**31)
-        self.assertEqual(checked_address(base, delta, stride, 2**32), base + delta)
-        for bad in (delta - 2**32, 2**32 - base - stride + 1):
+        self.assertEqual(checked_address(base, delta, stride, 4080 << 20), base + delta)
+        for bad in (delta - 2**32, (4080 << 20) - base - stride + 1):
             with self.assertRaises(ValueError):
-                checked_address(base, bad, stride, 2**32)
+                checked_address(base, bad, stride, 4080 << 20)
 
     def test_nano_grid_and_ping_pong(self):
         grid = range(120)
@@ -76,6 +77,9 @@ class HardwareInvariants(unittest.TestCase):
             return g * max(-10, min(u, 10)) / (1 + math.exp(-g))
         self.assertLess(abs(swiglu(-16, 1)), 2e-6)
         self.assertGreater(abs(swiglu(-10, 1)), 4e-4)
+        self.assertAlmostEqual(swiglu(16, 1), swiglu(10, 1))
+        self.assertAlmostEqual(swiglu(1, 16), swiglu(1, 10))
+        self.assertAlmostEqual(swiglu(1, -16), swiglu(1, -10))
         self.assertEqual(swiglu(1, -16), -swiglu(1, 16))
 
     def test_tile_audit(self):
@@ -90,6 +94,8 @@ class HardwareInvariants(unittest.TestCase):
         self.assertFalse(accepted(ref, ref, False))
         for x in (math.nan, math.inf, 1.05):
             self.assertFalse(accepted([x] + ref[1:], ref, True))
+        self.assertFalse(accepted([1.0], [1.0], True))
+        self.assertFalse(accepted([0.0] * 5120, [0.0] * 5120, True))
         self.assertFalse(accepted([1.03] * 5120, ref, True))
 
 

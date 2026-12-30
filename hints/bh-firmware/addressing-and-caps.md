@@ -3,16 +3,16 @@
 **Trigger:** Scaling resident expert banks past 2 GiB per GDDR channel, or packing >500 experts into a single prefill command.
 
 ## Rule
-- **Compute channel offsets in `uint64` before narrowing to `uint32`.** A `1,500`-expert BFP4 bank (`2.49 MiB/slot/channel`) puts its last relative offset at `3.73 GB > 2³¹`, which silently wraps if calculated in signed 32-bit math:
+- **Widen offsets to `uint64` *before* multiply and range-check before narrowing to `uint32`.** A `1,500`-expert bank (`2,488,320 B = 2.373 MiB`/expert/channel, four `622,080 B` quarters) reaches `3.73 GB > 2³¹`, where signed 32-bit math is UB:
   ```cpp
-  uint64_t end = uint64_t(base) + uint64_t(delta) + uint64_t(size);
-  assert(delta < (1ULL << 32) && end <= channel_limit);
+  uint64_t delta = uint64_t(slot) * stride;
+  if (delta >= (1ULL << 32) || uint64_t(base) + delta + size > channel_limit) return false;
   ```
-- **Respect the 16 KiB prefill command envelope (`<= 500` entries).** With a `64 B` header and `32 B` per entry, `64 + 500 × 32 = 16,064 B` fits; `512` entries (`16,448 B`) overflows. Split `512` into `500 + 12` (`init` on chunk 1, `accumulate` on chunk 2).
-- **Split wide experts (`Q = 4`) cleanly.** When breaking a large expert into four narrow quarters (`4 × 576`), pass the **same** routing weight on every quarter and **sum** the four partials — never average them.
+- **Respect the 16 KiB prefill cap (`<= 500` ABI entries).** With a `48 B` `BhPrefillMoeHeader` (entries at offset `64`) and `32 B`/entry, `500` fit (`16,064 B`; `510` physical); `512` entries (`16,448 B`) split `500 + 12` (`init`, then `accumulate`) in lower-level prefill.
+- **Split wide experts (`Q = 4`) cleanly.** Pass the **same** routing weight on all four `4 × 576` quarters and **sum** the partials — never average.
 
 ## Proof
-- `Q = 4` vs `Q = 1` BFP4 decode overhead was `<= 4.4%` median on P150a silicon while reusing identical banks across prefill (`T = 512`) and decode (`T = 6`).
-- Both `> 2 GiB` unsigned deltas (`7,168` Nano slots up to `3,536 MiB/channel`) and `500 + 12` chunking are verified in `checks/test_hardware.py` (`test_layout`) and `checks/test_witnesses.py` (`test_prefill_envelope`).
+- `Q = 4` vs `Q = 1` BFP4 decode overhead was `<= 4.4%` median on silicon while sharing one bank across prefill (`T = 512`) and decode (`T = 6`).
+- Verified in `checks/test_hardware.py` (`test_addressing_and_command_cap`, `test_nano_grid_and_ping_pong`) and `checks/test_witnesses.py` (`test_prefill_envelope`).
 
 **Reopen if:** Command header size, ABI entry struct, or per-channel GDDR pool ceiling (`4,080 MiB`) changes.

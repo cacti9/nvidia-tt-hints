@@ -3,16 +3,16 @@
 **Trigger:** Choosing between bare-metal Linux KMD + volatile L1 firmware and `tt-metal` (`ttnn.generic_op` + trace replay), or comparing transport timings.
 
 ## Rule
-- **Match the exact completion boundary before comparing two stacks.** Never compare an async `enqueue` against a synchronous `readback`, or a compact 10 KiB transport echo against a padded 32-row tensor transfer or a full MoE kernel.
-- **Use changing payloads + poisoned receive buffers** and verify every output byte outside the timed loop so cached/zeroed buffers cannot fake fast round trips.
-- **Know the real trade-off between the two Blackhole stacks:**
-  - **Bare-metal KMD + volatile L1 (`brisc`):** Minimal fixed dispatch (`~5–11 µs` KMD echo), runs directly without Docker, hugepages, or a polling daemon, and gives full control over 16×16 GSQ BFP4 and `<1 s` KAT — higher upfront firmware effort per new activation.
-  - **`tt-metal` (`ttnn.generic_op` + trace replay):** Fast prototyping across new models/activations (small C++ kernel + Python trace wrapper), but pays higher fixed runtime/IPC latency and requires Docker + `tt-metal` image pinning.
+- **Match the exact completion boundary before comparing stacks.** Never compare async `enqueue` against synchronous `readback`, or a 10 KiB echo against a padded 32-row transfer or full MoE kernel.
+- **Use changing payloads + poisoned receive buffers** and verify outputs outside the timed loop.
+- **Practical stack trade-off:**
+  - **Bare-metal KMD + volatile L1 (`brisc`):** Low fixed dispatch (`5.16 µs` @ 64 B, `11.53 µs` @ 10 KiB echo), zero Docker/hugepages/daemon, full control over 16×16 GSQ BFP4 and `<1 s` KAT — higher firmware effort per new activation.
+  - **`tt-metal` (`ttnn.generic_op` + trace):** Faster prototyping for new models/activations; we did not run a matched `generic_op`/trace timing benchmark against bare-metal KMD.
 
 ## Proof
-- On P150a (10 warmups + 200 samples, `10 KiB` each way = one 5,120-wide BF16 row):
-  - Direct KMD/MMIO echo (copy + doorbell + DMA completion, no expert compute): **`5.16–11.53 µs`**.
-  - TT-Metalium blocking mesh write + read of interleaved DRAM (locked host buffers, no expert kernel): **`32.73 µs`** median compact, **`238.47 µs`** when padded to 32 rows.
+- Separate P150a microbenchmarks (10 warmups + 200 samples/size; **different paths**):
+  - Solo KMD/MMIO echo (no compute): **`5.16 µs`** p50 at `64 B` each way, **`11.53 µs`** at `10 KiB`.
+  - TT-Metalium blocking mesh interleaved-DRAM write+read (no kernel): **`32.73 µs`** at `10 KiB`, **`238.47 µs`** at `320 KiB` (32 rows).
 - Fairness checklist encoded in `checks/test_results.py` (`test_transport_comparison`).
 
 **Reopen if:** `tt-metal` lowers trace-replay round-trip overhead or exposes a lightweight C++ non-Docker runtime.
